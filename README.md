@@ -9,6 +9,4 @@ Single-file, serverless 1:1 chat with end-to-end encryption, running in the brow
 - Secret mode for passwords: masked, not kept on sender side, auto-wiped after 60 s.
 - Strict CSP: no network request from the page (connect-src 'none').
 
-Live: https://chat.lwm-media.net
-
 Verify integrity: `sha256sum index.html`
