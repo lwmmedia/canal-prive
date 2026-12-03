@@ -37,4 +37,4 @@ tagged release:
 
 Release v1.0 - SHA-256 of index.html:
 
-    641a9278cfa610e044245ee0076f753a94f926de19d5d8c8f7f630fdbbbaa041
+    50158d19b69fa64ae0c563a53d9363130ec88cf840463c46473eef218ff7d024
