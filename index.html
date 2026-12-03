@@ -58,6 +58,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 form.send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:end}
 form.send .sec,form.send button{height:48px}
 ul.facts{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+ol.how{margin:0;padding-left:22px;display:grid;gap:8px}ol.how li::marker{color:var(--acc);font-weight:700}
 .chatbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 body.chatting header{margin-bottom:10px}body.chatting h1{font-size:22px}body.chatting .pill{font-size:13px;padding:4px 10px}
 body.chatting #chat{padding:12px 16px}
@@ -71,7 +72,7 @@ body.chatting #chat{padding:12px 16px}
 .sec:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
 form.send.secret-on .msg{border-color:var(--acc)}
 /* chat mode: full-height column, composer pinned to the bottom (keyboard-aware via dvh + interactive-widget) */
-body.chatting #secu{display:none}
+body:not(.onstart) #secu,body:not(.onstart) #howto{display:none}
 body.chatting main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 body.chatting header{flex:none}
 body.chatting #verify{flex:none}
@@ -104,22 +105,22 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
 @media(max-width:600px) and (max-height:560px){body.chatting header{display:none}}
 </style>
 </head>
-<body>
+<body class="onstart">
 <main>
 <header>
   <h1>Canal privé</h1>
-  <span id="status" class="pill">Déconnecté</span>
+  <span id="status" class="pill">Prêt</span>
 </header>
 
 <section id="start" class="card">
-  <h2>Chat 1:1 chiffré de bout en bout, sans serveur</h2>
-  <p class="mute">Connexion directe navigateur à navigateur (WebRTC). Chiffrement applicatif ECDH P-256 + AES-256-GCM en plus du DTLS. Rien n'est stocké : fermer l'onglet efface tout.</p>
+  <h2>Discutez en privé, sans intermédiaire</h2>
+  <p class="mute">Messages chiffrés de bout en bout, rien n'est enregistré. Idéal pour transmettre un mot de passe.</p>
   <div class="row" style="margin-top:16px">
     <button id="bHost">Créer une invitation</button>
-    <button id="bGuest" class="ghost">Rejoindre avec un code</button>
+    <button id="bGuest" class="ghost">J'ai reçu une invitation</button>
   </div>
   <details style="margin-top:18px">
-    <summary>Serveurs STUN / TURN</summary>
+    <summary>Réglages avancés (STUN / TURN)</summary>
     <p class="mute">Un par ligne. TURN : <code>turn:hote:3478|utilisateur|motdepasse</code>. Vide = réseau local uniquement.</p>
     <textarea id="ice" spellcheck="false" style="min-height:70px">stun:stun.l.google.com:19302</textarea>
   </details>
@@ -128,12 +129,12 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
 <section id="host" class="card hidden">
   <h2>Invitation</h2>
   <div class="step"><span class="num">1</span><div>
-    <p>Envoyez ce code à votre correspondant.</p>
+    <p>Envoyez cette invitation à votre correspondant.</p>
     <textarea id="offerOut" readonly spellcheck="false" placeholder="Génération en cours..."></textarea>
     <div class="row" style="margin-top:8px"><button class="hidden" data-share="offerOut">Partager</button><button class="ghost" data-copy="offerOut">Copier</button></div>
   </div></div>
   <div class="step"><span class="num">2</span><div>
-    <p>Collez ici le code réponse qu'il vous renvoie (la connexion part toute seule).</p>
+    <p>Collez ici la réponse qu'il vous renvoie.</p>
     <textarea id="answerIn" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="LMC1A..."></textarea>
     <div class="row" style="margin-top:8px"><button class="ghost hidden" data-paste="answerIn">Coller</button><button id="bConnect">Connecter</button><button class="ghost" data-cancel>Annuler</button></div>
     <div class="err" id="hostErr"></div>
@@ -143,23 +144,23 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
 <section id="guest" class="card hidden">
   <h2>Rejoindre</h2>
   <div class="step"><span class="num">1</span><div>
-    <p>Collez le code d'invitation reçu (le message entier convient).</p>
+    <p>Collez l'invitation reçue (le message entier).</p>
     <textarea id="offerIn" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="LMC1O..."></textarea>
     <div class="row" style="margin-top:8px"><button class="ghost hidden" data-paste="offerIn">Coller</button><button id="bAnswer">Générer la réponse</button><button class="ghost" data-cancel>Annuler</button></div>
     <div class="err" id="guestErr"></div>
   </div></div>
   <div class="step"><span class="num">2</span><div>
-    <p>Renvoyez ce code réponse, puis patientez.</p>
+    <p>Renvoyez cette réponse, puis patientez.</p>
     <textarea id="answerOut" readonly spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px"><button class="hidden" data-share="answerOut">Partager</button><button class="ghost" data-copy="answerOut">Copier</button></div>
   </div></div>
 </section>
 
 <section id="verify" class="card hidden">
-  <h2>Vérifiez le code de sécurité</h2>
-  <p>Comparez-le <strong>de vive voix</strong> avec votre correspondant. S'il diffère, la connexion est interceptée.</p>
+  <h2>Dernière étape : comparez ce code</h2>
+  <p>Lisez-le à votre correspondant <strong>par téléphone</strong>. Il doit voir exactement le même.</p>
   <div class="sas" id="sas">---- ---- ---- ----</div>
-  <div class="row"><button id="bOk">Les codes sont identiques</button><button id="bBad" class="danger">Différents : couper</button></div>
+  <div class="row"><button id="bOk">Identique : commencer</button><button id="bBad" class="danger">Différent : couper</button></div>
   <p class="mute" id="peerOk" style="margin-top:12px"></p>
 </section>
 
@@ -177,14 +178,27 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
   </form>
 </section>
 
+<section class="card" id="howto">
+  <h2>Comment ça marche</h2>
+  <ol class="how">
+    <li>Créez une invitation et envoyez-la (SMS, mail, WhatsApp…).</li>
+    <li>Votre correspondant la colle ici et vous renvoie sa réponse : collez-la.</li>
+    <li>Comparez le code à 16 chiffres au téléphone, puis discutez.</li>
+  </ol>
+  <p class="mute" style="margin:12px 0 0">Un mot de passe à transmettre ? Cochez <strong>Secret</strong> avant d'envoyer : il s'efface au bout de 60 secondes.</p>
+</section>
+
 <section class="card" id="secu">
-  <h2>Modèle de sécurité</h2>
-  <ul class="facts">
+  <details>
+  <summary>Détails techniques et sécurité</summary>
+  <ul class="facts" style="margin-top:8px">
+    <li>Connexion directe navigateur à navigateur (WebRTC), sans serveur de messagerie. Chiffrement ECDH P-256 + AES-256-GCM en plus du DTLS.</li>
     <li>Les codes d'échange ne contiennent aucun secret, mais exposent vos adresses IP au correspondant (et au serveur STUN).</li>
     <li>Un attaquant qui substituerait un code est détecté par le code de sécurité, qui lie les clés ECDH et les empreintes DTLS des deux côtés.</li>
     <li>Clés éphémères, non exportables, détruites à la fermeture. Compteur anti-rejeu, taille des messages masquée par bourrage.</li>
-    <li>Page sans aucune requête réseau (CSP connect-src 'none'). Hébergez-la en HTTPS chez vous ou ouvrez-la en local.</li>
+    <li>Page sans aucune requête réseau (CSP connect-src 'none'). Code source public : github.com/lwmmedia/canal-prive.</li>
   </ul>
+  </details>
 </section>
 </main>
 
@@ -229,6 +243,7 @@ function setStatus(t, cls) { const s = $('#status'); s.textContent = t; s.classN
 function show(...ids) {
   for (const id of ['start', 'host', 'guest', 'verify', 'chat']) $('#' + id).classList.toggle('hidden', !ids.includes(id));
   document.body.classList.toggle('chatting', ids.includes('chat'));
+  document.body.classList.toggle('onstart', ids.includes('start'));
   window.scrollTo(0, 0);
 }
 function sys(t) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; $('#log').appendChild(d); $('#log').scrollTop = 1e9; }
@@ -323,7 +338,7 @@ async function onHello(o) {
   kp = null;
   $('#sas').textContent = sasText; $('#sasSmall').textContent = 'Code : ' + sasText;
   setStatus('Non vérifié', 'warn'); show('verify');
-  sys('Canal chiffré établi. Vérifiez le code avant d\'écrire.');
+  sys('Connexion chiffrée établie.');
 }
 const ivFor = (dir, n) => { const iv = new Uint8Array(12), v = new DataView(iv.buffer); v.setUint32(0, dir); v.setBigUint64(4, BigInt(n)); return iv; };
 async function seal(obj) {
@@ -392,12 +407,12 @@ function teardown() {
   $('#secret').checked = false; setSecret(); $('#msg').style.height = '';
   for (const id of ['hostErr', 'guestErr']) $('#' + id).textContent = '';
   $('#bConnect').disabled = false; $('#bAnswer').disabled = false; lock();
-  setStatus('Déconnecté'); show('start');
+  setStatus('Prêt'); show('start');
 }
 
 // ---------- events ----------
 $('#bHost').onclick = () => hostFlow().catch(e => { $('#hostErr').textContent = e.message; });
-$('#bGuest').onclick = () => { show('guest'); setStatus('Déconnecté'); };
+$('#bGuest').onclick = () => { show('guest'); setStatus('Prêt'); };
 $('#bConnect').onclick = hostConnect;
 $('#bAnswer').onclick = guestAnswer;
 for (const b of document.querySelectorAll('[data-cancel]')) b.onclick = teardown;
@@ -444,7 +459,7 @@ $('#msg').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('#fSend').requestSubmit(); }
 });
 // mobile helpers: native share sheet, paste button, auto-continue on paste
-const SHARE_TXT = { offerOut: 'Invitation Canal privé. Ouvrez ' + location.origin + location.pathname + ', touchez « Rejoindre avec un code » et collez ce message :\n\n', answerOut: 'Code réponse Canal privé (à coller à l\'étape 2) :\n\n' };
+const SHARE_TXT = { offerOut: 'Invitation Canal privé. Ouvrez ' + location.origin + location.pathname + ', touchez « J\'ai reçu une invitation » et collez ce message :\n\n', answerOut: 'Code réponse Canal privé (à coller à l\'étape 2) :\n\n' };
 if (navigator.share) for (const b of document.querySelectorAll('[data-share]')) {
   b.classList.remove('hidden');
   b.onclick = async () => { const v = $('#' + b.dataset.share).value; if (!v) return; try { await navigator.share({ text: SHARE_TXT[b.dataset.share] + v }); } catch {} };
