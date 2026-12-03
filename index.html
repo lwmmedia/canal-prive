@@ -36,7 +36,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 textarea,input{font:16px/1.4 ui-monospace,Consolas,monospace;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:110px;resize:vertical;word-break:break-all}
-input.msg{font:16px/1.4 system-ui,sans-serif;min-height:44px}
+.msg{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:48px;padding:12px 14px}
+.msg:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+textarea.msg{min-height:48px;max-height:40vh;resize:none;overflow-y:auto;word-break:normal;overflow-wrap:anywhere;display:block}
 .step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;margin-top:18px}
 .num{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
 .sas{font:700 clamp(30px,8vw,48px)/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0;white-space:nowrap;overflow-x:auto}
@@ -53,7 +55,8 @@ form.send button{display:inline-flex;align-items:center;justify-content:center;g
 .err{color:var(--acc);font-size:14px;min-height:1.2em;margin-top:8px}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 .hidden{display:none!important}
-form.send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:center}
+form.send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:end}
+form.send .sec,form.send button{height:48px}
 ul.facts{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
 .chatbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .chatbar button{min-height:36px;padding:0 12px;font-size:14px}
@@ -69,6 +72,13 @@ body.chatting header{flex:none}
 body.chatting #verify{flex:none}
 body.chatting #chat{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
 body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior:contain}
+@media(min-width:601px){
+  body.chatting main{max-width:920px;padding-top:24px}
+  body.chatting header{margin-bottom:14px}
+  body.chatting h1{font-size:30px}
+  textarea.msg{min-height:56px}
+  form.send .sec,form.send button{height:56px}
+}
 @media(max-width:600px){
   main{padding-top:max(12px,env(safe-area-inset-top));padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
   header{margin-bottom:12px}h1{font-size:26px}h2{font-size:18px}
@@ -158,7 +168,8 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
   <div id="log" aria-live="polite"></div>
   <form class="send" id="fSend" autocomplete="off">
     <label class="sec" title="Mode secret : masqué, non conservé chez l'expéditeur, effacé chez le destinataire après 60 s"><input type="checkbox" id="secret">Secret</label>
-    <input class="msg" id="msg" maxlength="4000" placeholder="Message" enterkeyhint="send" autocomplete="off" disabled>
+    <textarea class="msg" id="msg" rows="1" maxlength="4000" placeholder="Message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" enterkeyhint="send" autocomplete="off" disabled></textarea>
+    <input class="msg hidden" id="msgSec" type="password" maxlength="4000" placeholder="Secret (mot de passe)" enterkeyhint="send" autocomplete="new-password" disabled>
     <button id="bSend" disabled aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg><span class="lbl">Envoyer</span></button>
   </form>
 </section>
@@ -269,6 +280,7 @@ function newPc() {
   pc.onconnectionstatechange = () => {
     const st = pc && pc.connectionState;
     if (st === 'connecting') setStatus('Connexion...', 'warn');
+    if (st === 'failed' && aes) { sys('Connexion perdue.'); lock(); setStatus('Déconnecté', 'err'); return; }
     if (st === 'failed') { setStatus('Échec', 'err'); const e = $('#hostErr'); e.textContent = 'Connexion impossible (NAT strict ?). Ajoutez un serveur TURN.'; $('#guestErr').textContent = e.textContent; }
     if (st === 'disconnected' || st === 'closed') { if (aes) { sys('Correspondant déconnecté.'); lock(); setStatus('Déconnecté', 'err'); } }
   };
@@ -280,7 +292,8 @@ function wireDc(ch) {
   dc.onmessage = e => onWire(e.data).catch(err => sys('Erreur : ' + err.message));
   dc.onclose = () => { if (aes) { sys('Canal fermé.'); lock(); setStatus('Déconnecté', 'err'); } };
 }
-function lock() { $('#msg').disabled = true; $('#bSend').disabled = true; }
+function lock() { $('#msg').disabled = $('#msgSec').disabled = $('#bSend').disabled = true; }
+const field = () => $('#secret').checked ? $('#msgSec') : $('#msg');
 
 // ---------- crypto ----------
 async function startHandshake() {
@@ -306,7 +319,7 @@ async function onHello(o) {
   sasText = [0, 2, 4, 6].map(i => String(dv.getUint16(i) % 10000).padStart(4, '0')).join(' ');
   kp = null;
   $('#sas').textContent = sasText; $('#sasSmall').textContent = 'Code : ' + sasText;
-  setStatus('Non vérifié', 'warn'); show('verify', 'chat');
+  setStatus('Non vérifié', 'warn'); show('verify');
   sys('Canal chiffré établi. Vérifiez le code avant d\'écrire.');
 }
 const ivFor = (dir, n) => { const iv = new Uint8Array(12), v = new DataView(iv.buffer); v.setUint32(0, dir); v.setBigUint64(4, BigInt(n)); return iv; };
@@ -372,7 +385,8 @@ function teardown() {
   for (const w of secretWipers) w(); secretWipers = [];
   kp = myPub = aes = null; sendN = recvN = 0; verified = false; sasText = '';
   $('#log').textContent = ''; $('#peerOk').textContent = '';
-  for (const id of ['offerOut', 'answerIn', 'offerIn', 'answerOut', 'msg']) $('#' + id).value = '';
+  for (const id of ['offerOut', 'answerIn', 'offerIn', 'answerOut', 'msg', 'msgSec']) $('#' + id).value = '';
+  $('#secret').checked = false; setSecret(); $('#msg').style.height = '';
   for (const id of ['hostErr', 'guestErr']) $('#' + id).textContent = '';
   $('#bConnect').disabled = false; $('#bAnswer').disabled = false; lock();
   setStatus('Déconnecté'); show('start');
@@ -391,8 +405,8 @@ for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () =
 };
 $('#bOk').onclick = async () => {
   if (!aes || verified) return;
-  verified = true; $('#verify').classList.add('hidden');
-  $('#msg').disabled = false; $('#bSend').disabled = false; $('#msg').focus();
+  verified = true; show('chat');
+  $('#msg').disabled = $('#msgSec').disabled = $('#bSend').disabled = false; $('#msg').focus(); stick();
   setStatus('Chiffré et vérifié', 'ok'); sys('Code vérifié : ' + sasText);
   await seal({ k: 'ok' });
 };
@@ -400,23 +414,31 @@ $('#bBad').onclick = () => { teardown(); setStatus('Coupé : codes différents',
 $('#bEnd').onclick = teardown;
 $('#fSend').addEventListener('submit', async e => {
   e.preventDefault();
-  const x = $('#msg').value.trim(); if (!x || !verified || !dc || dc.readyState !== 'open') return;
+  const f = field(), x = f.value.trim(); if (!x || !verified || !dc || dc.readyState !== 'open') return;
   const ts = Date.now();
   const sec = $('#secret').checked;
   try {
-    if (sec) { await seal({ k: 'sec', x }); sys('Secret envoyé (non conservé ici).'); $('#secret').checked = false; $('#msg').type = 'text'; $('#msg').placeholder = 'Message'; $('#fSend').classList.remove('secret-on'); }
+    if (sec) { await seal({ k: 'sec', x }); sys('Secret envoyé (non conservé ici).'); f.value = ''; $('#secret').checked = false; setSecret(); }
     else { await seal({ k: 'txt', x, ts }); bubble(x, 'me', ts); }
-    $('#msg').value = ''; $('#msg').focus();
+    $('#msg').value = ''; grow(); field().focus();
   } catch (err) { sys('Envoi impossible : ' + err.message); }
 });
-$('#secret').onchange = () => {
+function setSecret() {
   const on = $('#secret').checked;
-  $('#msg').type = on ? 'password' : 'text';
-  $('#msg').placeholder = on ? 'Secret (mot de passe)' : 'Message';
+  $('#msg').classList.toggle('hidden', on); $('#msgSec').classList.toggle('hidden', !on);
   $('#fSend').classList.toggle('secret-on', on);
-  if (on) sys('Mode secret : masqué, non conservé ici, effacé chez le destinataire après 60 s.');
-  $('#msg').focus();
+  if (!on) $('#msgSec').value = '';
+}
+$('#secret').onchange = () => {
+  setSecret();
+  if ($('#secret').checked) sys('Mode secret : masqué, non conservé ici, effacé chez le destinataire après 60 s.');
+  field().focus();
 };
+function grow() { const t = $('#msg'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, innerHeight * 0.4) + 'px'; }
+$('#msg').addEventListener('input', grow);
+$('#msg').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('#fSend').requestSubmit(); }
+});
 // mobile helpers: native share sheet, paste button, auto-continue on paste
 const SHARE_TXT = { offerOut: 'Invitation Canal privé. Ouvrez ' + location.origin + location.pathname + ', touchez « Rejoindre avec un code » et collez ce message :\n\n', answerOut: 'Code réponse Canal privé (à coller à l\'étape 2) :\n\n' };
 if (navigator.share) for (const b of document.querySelectorAll('[data-share]')) {
