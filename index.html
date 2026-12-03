@@ -58,7 +58,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 form.send{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:end}
 form.send .sec,form.send button{height:48px}
 ul.facts{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
-.chatbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.chatbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+body.chatting header{margin-bottom:10px}body.chatting h1{font-size:22px}body.chatting .pill{font-size:13px;padding:4px 10px}
+body.chatting #chat{padding:12px 16px}
+#verify{padding:16px 20px}#verify h2{font-size:17px;margin-bottom:4px}#verify p{font-size:14px;margin-bottom:8px}
+#verify .sas{font-size:clamp(18px,5vw,30px);padding:10px 0;margin:8px 0}
+#verify .row button{min-height:40px;font-size:15px}#verify #peerOk{margin:8px 0 0!important}#verify #peerOk:empty{display:none}
 .chatbar button{min-height:36px;padding:0 12px;font-size:14px}
 .sec{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;color:var(--mute);cursor:pointer;white-space:nowrap;user-select:none}
 .sec input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--acc)}
@@ -73,9 +78,7 @@ body.chatting #verify{flex:none}
 body.chatting #chat{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
 body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior:contain}
 @media(min-width:601px){
-  body.chatting main{max-width:920px;padding-top:24px}
-  body.chatting header{margin-bottom:14px}
-  body.chatting h1{font-size:30px}
+  body.chatting main{max-width:920px;padding-top:14px}
   textarea.msg{min-height:56px}
   form.send .sec,form.send button{height:56px}
 }
@@ -90,13 +93,13 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
   .step{grid-template-columns:26px minmax(0,1fr);gap:10px;margin-top:14px}
   .num{width:26px;height:26px;font-size:14px}
   textarea{min-height:84px;font-size:16px}
-  .sas{font-size:clamp(18px,6.6vw,30px);letter-spacing:0;padding:12px 0;margin:10px 0}
-  #verify p{font-size:15px}
+  #verify .sas{font-size:clamp(18px,6.6vw,28px);letter-spacing:0}
   .m{max-width:88%}
   .sec{padding:0 10px}
   form.send button{padding:0;width:48px}
   body.chatting main{padding-bottom:max(8px,env(safe-area-inset-bottom))}
   body.chatting .card{padding:10px 12px}
+  body.chatting h1{font-size:20px}body.chatting header{margin-bottom:8px}
 }
 @media(max-width:600px) and (max-height:560px){body.chatting header{display:none}}
 </style>
@@ -154,7 +157,7 @@ body.chatting #log{flex:1 1 auto;height:auto;min-height:80px;overscroll-behavior
 
 <section id="verify" class="card hidden">
   <h2>Vérifiez le code de sécurité</h2>
-  <p>Comparez ce code <strong>de vive voix</strong> (téléphone, visio) avec votre correspondant. S'il diffère, la connexion est interceptée.</p>
+  <p>Comparez-le <strong>de vive voix</strong> avec votre correspondant. S'il diffère, la connexion est interceptée.</p>
   <div class="sas" id="sas">---- ---- ---- ----</div>
   <div class="row"><button id="bOk">Les codes sont identiques</button><button id="bBad" class="danger">Différents : couper</button></div>
   <p class="mute" id="peerOk" style="margin-top:12px"></p>
@@ -434,7 +437,8 @@ $('#secret').onchange = () => {
   if ($('#secret').checked) sys('Mode secret : masqué, non conservé ici, effacé chez le destinataire après 60 s.');
   field().focus();
 };
-function grow() { const t = $('#msg'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, innerHeight * 0.4) + 'px'; }
+function grow() { const t = $('#msg'); t.style.height = ''; if (!t.value) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, innerHeight * 0.4) + 'px'; }
+if (matchMedia('(pointer:coarse)').matches || innerWidth <= 600) $('#msg').placeholder = 'Message';
 $('#msg').addEventListener('input', grow);
 $('#msg').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('#fSend').requestSubmit(); }
