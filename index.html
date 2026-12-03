@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Canal prive</title>
+<style>
+/* VOICE: sober, operational, security tool
+   IDEA: a sealed courier envelope - steps, seal, verification code
+   PICTURE: the working tool itself (steps, then chat)
+   COLOUR and TYPE: stone, black, brick accent; system grotesk, no external font
+   LAYOUT: one calm column, max 760px */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5850,#a29b91);--line:light-dark(#d4cfc7,#3a3530);--acc:#c8371e;--ok:light-dark(#1f6b3a,#5cc283);--warn:light-dark(#9a5b00,#e6a640)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 8px}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+.pill{font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:currentColor}.pill.warn{color:var(--warn);border-color:currentColor}.pill.err{color:var(--acc);border-color:currentColor}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}button.danger{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+textarea,input{font:15px/1.4 ui-monospace,Consolas,monospace;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical;word-break:break-all}
+input.msg{font:16px/1.4 system-ui,sans-serif;min-height:44px}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;margin-top:18px}
+.num{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.sas{font:700 clamp(30px,8vw,48px)/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0;white-space:nowrap;overflow-x:auto}
+#log{height:min(56vh,520px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 12px}
+.m{max-width:82%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.m.peer{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m small{display:block;font-size:12px;opacity:.65;margin-top:3px}
+.m.secret{border:2px dashed var(--acc)}.m.secret code{display:block;font-size:17px;margin:6px 0;user-select:all}
+.m.secret .row button{min-height:36px;padding:0 12px;font-size:14px}
+.sys{align-self:center;font-size:13px;color:var(--mute);text-align:center}
+.err{color:var(--acc);font-size:14px;min-height:1.2em;margin-top:8px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+.hidden{display:none!important}
+form.send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:8px}
+ul.facts{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Canal privé</h1>
+  <span id="status" class="pill">Déconnecté</span>
+</header>
+
+<section id="start" class="card">
+  <h2>Chat 1:1 chiffré de bout en bout, sans serveur</h2>
+  <p class="mute">Connexion directe navigateur à navigateur (WebRTC). Chiffrement applicatif ECDH P-256 + AES-256-GCM en plus du DTLS. Rien n'est stocké : fermer l'onglet efface tout.</p>
+  <div class="row" style="margin-top:16px">
+    <button id="bHost">Créer une invitation</button>
+    <button id="bGuest" class="ghost">Rejoindre avec un code</button>
+  </div>
+  <details style="margin-top:18px">
+    <summary>Serveurs STUN / TURN</summary>
+    <p class="mute">Un par ligne. TURN : <code>turn:hote:3478|utilisateur|motdepasse</code>. Vide = réseau local uniquement.</p>
+    <textarea id="ice" spellcheck="false" style="min-height:70px">stun:stun.l.google.com:19302</textarea>
+  </details>
+</section>
+
+<section id="host" class="card hidden">
+  <h2>Invitation</h2>
+  <div class="step"><span class="num">1</span><div>
+    <p>Envoyez ce code à votre correspondant.</p>
+    <textarea id="offerOut" readonly spellcheck="false" placeholder="Génération en cours..."></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" data-copy="offerOut">Copier</button></div>
+  </div></div>
+  <div class="step"><span class="num">2</span><div>
+    <p>Collez ici le code réponse qu'il vous renvoie.</p>
+    <textarea id="answerIn" spellcheck="false" placeholder="LMC1A..."></textarea>
+    <div class="row" style="margin-top:8px"><button id="bConnect">Connecter</button><button class="ghost" data-cancel>Annuler</button></div>
+    <div class="err" id="hostErr"></div>
+  </div></div>
+</section>
+
+<section id="guest" class="card hidden">
+  <h2>Rejoindre</h2>
+  <div class="step"><span class="num">1</span><div>
+    <p>Collez le code d'invitation reçu.</p>
+    <textarea id="offerIn" spellcheck="false" placeholder="LMC1O..."></textarea>
+    <div class="row" style="margin-top:8px"><button id="bAnswer">Générer la réponse</button><button class="ghost" data-cancel>Annuler</button></div>
+    <div class="err" id="guestErr"></div>
+  </div></div>
+  <div class="step"><span class="num">2</span><div>
+    <p>Renvoyez ce code réponse, puis patientez.</p>
+    <textarea id="answerOut" readonly spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" data-copy="answerOut">Copier</button></div>
+  </div></div>
+</section>
+
+<section id="verify" class="card hidden">
+  <h2>Vérifiez le code de sécurité</h2>
+  <p>Comparez ce code <strong>de vive voix</strong> (téléphone, visio) avec votre correspondant. S'il diffère, la connexion est interceptée.</p>
+  <div class="sas" id="sas">---- ---- ---- ----</div>
+  <div class="row"><button id="bOk">Les codes sont identiques</button><button id="bBad" class="danger">Différents : couper</button></div>
+  <p class="mute" id="peerOk" style="margin-top:12px"></p>
+</section>
+
+<section id="chat" class="card hidden">
+  <div id="log" aria-live="polite"></div>
+  <form class="send" id="fSend" autocomplete="off">
+    <input class="msg" id="msg" maxlength="4000" placeholder="Message" disabled>
+    <button id="bSend" disabled>Envoyer</button>
+  </form>
+  <label class="mute" style="margin-top:12px;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer"><input type="checkbox" id="secret" style="width:20px;height:20px;padding:0;margin:2px 0 0;accent-color:var(--acc)"> Mode secret (mot de passe) : masqué, non conservé chez l'expéditeur, effacé chez le destinataire après 60 s</label>
+  <div class="row" style="margin-top:14px;justify-content:space-between">
+    <span class="mute" id="sasSmall"></span>
+    <button id="bEnd" class="ghost">Terminer et effacer</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Modèle de sécurité</h2>
+  <ul class="facts">
+    <li>Les codes d'échange ne contiennent aucun secret, mais exposent vos adresses IP au correspondant (et au serveur STUN).</li>
+    <li>Un attaquant qui substituerait un code est détecté par le code de sécurité, qui lie les clés ECDH et les empreintes DTLS des deux côtés.</li>
+    <li>Clés éphémères, non exportables, détruites à la fermeture. Compteur anti-rejeu, taille des messages masquée par bourrage.</li>
+    <li>Page sans aucune requête réseau (CSP connect-src 'none'). Hébergez-la en HTTPS chez vous ou ouvrez-la en local.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const te = new TextEncoder(), td = new TextDecoder();
+const HAS_CS = typeof CompressionStream !== 'undefined';
+const PFX = 'LMC1';
+
+// ---------- encoding helpers ----------
+const b64e = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const cmp = (a, b) => { for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i]; return a.length - b.length; };
+const sha = async d => new Uint8Array(await crypto.subtle.digest('SHA-256', d));
+const pipe = async (d, st) => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(st)).arrayBuffer());
+
+async function pack(kind, desc) {
+  const raw = te.encode(JSON.stringify({ t: desc.type, s: desc.sdp }));
+  return HAS_CS ? PFX + kind + 'Z.' + b64e(await pipe(raw, new CompressionStream('deflate-raw')))
+                : PFX + kind + 'R.' + b64e(raw);
+}
+async function unpack(kind, code) {
+  const m = /^LMC1([OA])([ZR])\.([A-Za-z0-9_-]+)$/.exec(code.replace(/\s+/g, ''));
+  if (!m) throw new Error('Code invalide ou incomplet.');
+  if (m[1] !== kind) throw new Error(kind === 'O' ? 'Ceci est un code réponse, pas une invitation.' : 'Ceci est une invitation, pas un code réponse.');
+  let u = b64d(m[3]);
+  if (m[2] === 'Z') { if (!HAS_CS) throw new Error('Navigateur trop ancien (CompressionStream).'); u = await pipe(u, new DecompressionStream('deflate-raw')); }
+  const o = JSON.parse(td.decode(u));
+  if (o.t !== (kind === 'O' ? 'offer' : 'answer') || typeof o.s !== 'string') throw new Error('Code invalide.');
+  return { type: o.t, sdp: o.s };
+}
+const fingerprint = sdp => ((/a=fingerprint:(\S+ \S+)/i.exec(sdp || '') || [])[1] || '').toUpperCase();
+
+// ---------- state ----------
+let pc = null, dc = null, kp = null, myPub = null, aes = null, myDir = 0, peerDir = 0;
+let sendN = 0, recvN = 0, verified = false, sasText = '';
+
+function setStatus(t, cls) { const s = $('#status'); s.textContent = t; s.className = 'pill' + (cls ? ' ' + cls : ''); }
+function show(...ids) { for (const id of ['start', 'host', 'guest', 'verify', 'chat']) $('#' + id).classList.toggle('hidden', !ids.includes(id)); }
+function sys(t) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; $('#log').appendChild(d); $('#log').scrollTop = 1e9; }
+function bubble(text, who, ts) {
+  const d = document.createElement('div'); d.className = 'm ' + who; d.textContent = text;
+  const s = document.createElement('small'); s.textContent = new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  d.appendChild(s); $('#log').appendChild(d); $('#log').scrollTop = 1e9;
+}
+function secretBubble(value) {
+  let v = value, left = 60, acked = false;
+  const d = document.createElement('div'); d.className = 'm peer secret';
+  const t = document.createElement('div'); t.textContent = 'Secret reçu';
+  const c = document.createElement('code'); c.textContent = '•'.repeat(12);
+  const r = document.createElement('div'); r.className = 'row';
+  const bR = document.createElement('button'); bR.type = 'button'; bR.className = 'ghost'; bR.textContent = 'Révéler';
+  const bC = document.createElement('button'); bC.type = 'button'; bC.className = 'ghost'; bC.textContent = 'Copier';
+  const s = document.createElement('small');
+  r.append(bR, bC); d.append(t, c, r, s); $('#log').appendChild(d); $('#log').scrollTop = 1e9;
+  const ack = () => { if (!acked && aes) { acked = true; seal({ k: 'secack' }).catch(() => {}); } };
+  const wipe = () => { v = null; clearInterval(timer); c.textContent = 'Secret effacé'; r.remove(); s.textContent = ''; };
+  bR.onclick = () => { if (!v) return; const shown = bR.textContent === 'Masquer'; c.textContent = shown ? '•'.repeat(12) : v; bR.textContent = shown ? 'Révéler' : 'Masquer'; ack(); };
+  bC.onclick = async () => {
+    if (!v) return; ack();
+    try { await navigator.clipboard.writeText(v); bC.textContent = 'Copié (vidé dans 30 s)';
+      setTimeout(() => { navigator.clipboard.writeText('').catch(() => {}); bC.textContent = 'Copier'; }, 30000);
+    } catch { c.textContent = v; bR.textContent = 'Masquer'; }
+  };
+  const tick = () => { s.textContent = 'Effacement dans ' + left + ' s'; if (left-- <= 0) wipe(); };
+  const timer = setInterval(tick, 1000); tick();
+  secretWipers.push(wipe);
+}
+let secretWipers = [];
+function iceServers() {
+  const out = [];
+  for (const line of $('#ice').value.split('\n')) {
+    const l = line.trim(); if (!l) continue;
+    const [urls, username, credential] = l.split('|');
+    out.push(username ? { urls, username, credential } : { urls });
+  }
+  return out;
+}
+function gathered(p) {
+  return new Promise(res => {
+    if (p.iceGatheringState === 'complete') return res();
+    const t = setTimeout(res, 6000);
+    p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+  });
+}
+
+function newPc() {
+  pc = new RTCPeerConnection({ iceServers: iceServers() });
+  pc.onconnectionstatechange = () => {
+    const st = pc && pc.connectionState;
+    if (st === 'connecting') setStatus('Connexion...', 'warn');
+    if (st === 'failed') { setStatus('Échec', 'err'); const e = $('#hostErr'); e.textContent = 'Connexion impossible (NAT strict ?). Ajoutez un serveur TURN.'; $('#guestErr').textContent = e.textContent; }
+    if (st === 'disconnected' || st === 'closed') { if (aes) { sys('Correspondant déconnecté.'); lock(); setStatus('Déconnecté', 'err'); } }
+  };
+  return pc;
+}
+function wireDc(ch) {
+  dc = ch;
+  dc.onopen = startHandshake;
+  dc.onmessage = e => onWire(e.data).catch(err => sys('Erreur : ' + err.message));
+  dc.onclose = () => { if (aes) { sys('Canal fermé.'); lock(); setStatus('Déconnecté', 'err'); } };
+}
+function lock() { $('#msg').disabled = true; $('#bSend').disabled = true; }
+
+// ---------- crypto ----------
+async function startHandshake() {
+  setStatus('Échange de clés...', 'warn');
+  kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  myPub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  dc.send(JSON.stringify({ t: 'hello', v: 1, pub: b64e(myPub) }));
+}
+async function onHello(o) {
+  if (aes) throw new Error('Échange de clés répété refusé.');
+  const peerPub = b64d(String(o.pub || ''));
+  if (peerPub.length !== 65 || peerPub[0] !== 4 || cmp(peerPub, myPub) === 0) throw new Error('Clé publique invalide.');
+  const pk = await crypto.subtle.importKey('raw', peerPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: pk }, kp.privateKey, 256);
+  const order = cmp(myPub, peerPub);
+  const fps = [fingerprint(pc.localDescription.sdp), fingerprint(pc.remoteDescription.sdp)].sort().join('|');
+  const transcript = cat(te.encode(PFX), order < 0 ? myPub : peerPub, order < 0 ? peerPub : myPub, te.encode(fps));
+  const ikm = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  aes = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: await sha(transcript), info: te.encode('LMC1 chat key') },
+    ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  myDir = order < 0 ? 1 : 2; peerDir = 3 - myDir;
+  const h = await sha(cat(te.encode('LMC1 SAS'), transcript)), dv = new DataView(h.buffer);
+  sasText = [0, 2, 4, 6].map(i => String(dv.getUint16(i) % 10000).padStart(4, '0')).join(' ');
+  kp = null;
+  $('#sas').textContent = sasText; $('#sasSmall').textContent = 'Code : ' + sasText;
+  setStatus('Non vérifié', 'warn'); show('verify', 'chat');
+  sys('Canal chiffré établi. Vérifiez le code avant d\'écrire.');
+}
+const ivFor = (dir, n) => { const iv = new Uint8Array(12), v = new DataView(iv.buffer); v.setUint32(0, dir); v.setBigUint64(4, BigInt(n)); return iv; };
+async function seal(obj) {
+  const n = ++sendN, pt = te.encode(JSON.stringify(obj));
+  const padded = new Uint8Array(Math.ceil((pt.length + 1) / 256) * 256); padded.set(pt); padded[pt.length] = 0x80;
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivFor(myDir, n), additionalData: te.encode(PFX + '|' + n) }, aes, padded);
+  dc.send(JSON.stringify({ t: 'm', n, c: b64e(ct) }));
+}
+async function open(o) {
+  const n = o.n;
+  if (!Number.isSafeInteger(n) || n <= recvN) throw new Error('Message rejoué ou désordonné, ignoré.');
+  let pt;
+  try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivFor(peerDir, n), additionalData: te.encode(PFX + '|' + n) }, aes, b64d(String(o.c)))); }
+  catch { throw new Error('Message altéré (authentification GCM échouée), ignoré.'); }
+  recvN = n;
+  let end = pt.lastIndexOf(0x80); if (end < 0) throw new Error('Bourrage invalide.');
+  return JSON.parse(td.decode(pt.subarray(0, end)));
+}
+async function onWire(data) {
+  if (typeof data !== 'string' || data.length > 200000) return;
+  const o = JSON.parse(data);
+  if (o.t === 'hello') return onHello(o);
+  if (o.t !== 'm' || !aes) return;
+  const p = await open(o);
+  if (p.k === 'txt' && typeof p.x === 'string') bubble(p.x.slice(0, 4000), 'peer', Number(p.ts) || Date.now());
+  else if (p.k === 'sec' && typeof p.x === 'string') secretBubble(p.x.slice(0, 4000));
+  else if (p.k === 'secack') sys('Le correspondant a lu le secret.');
+  else if (p.k === 'ok') $('#peerOk').textContent = 'Votre correspondant a confirmé le code.';
+  else if (p.k === 'bye') { sys('Le correspondant a terminé la conversation.'); lock(); setStatus('Terminé', 'err'); }
+}
+
+// ---------- flows ----------
+async function hostFlow() {
+  show('host'); setStatus('Préparation...', 'warn');
+  newPc(); wireDc(pc.createDataChannel('chat', { ordered: true }));
+  await pc.setLocalDescription(await pc.createOffer());
+  await gathered(pc);
+  $('#offerOut').value = await pack('O', pc.localDescription);
+  setStatus('En attente de réponse', 'warn');
+}
+async function hostConnect() {
+  $('#hostErr').textContent = '';
+  try { await pc.setRemoteDescription(await unpack('A', $('#answerIn').value)); $('#bConnect').disabled = true; }
+  catch (e) { $('#hostErr').textContent = e.message; }
+}
+async function guestAnswer() {
+  $('#guestErr').textContent = '';
+  try {
+    const offer = await unpack('O', $('#offerIn').value);
+    newPc(); pc.ondatachannel = e => wireDc(e.channel);
+    await pc.setRemoteDescription(offer);
+    await pc.setLocalDescription(await pc.createAnswer());
+    $('#bAnswer').disabled = true; setStatus('Préparation...', 'warn');
+    await gathered(pc);
+    $('#answerOut').value = await pack('A', pc.localDescription);
+    setStatus('En attente de connexion', 'warn');
+  } catch (e) { $('#guestErr').textContent = e.message; if (pc) { pc.close(); pc = null; } }
+}
+function teardown() {
+  try { if (dc && dc.readyState === 'open' && aes) seal({ k: 'bye' }).catch(() => {}); } catch {}
+  setTimeout(() => { try { dc && dc.close(); pc && pc.close(); } catch {} dc = pc = null; }, 150);
+  for (const w of secretWipers) w(); secretWipers = [];
+  kp = myPub = aes = null; sendN = recvN = 0; verified = false; sasText = '';
+  $('#log').textContent = ''; $('#peerOk').textContent = '';
+  for (const id of ['offerOut', 'answerIn', 'offerIn', 'answerOut', 'msg']) $('#' + id).value = '';
+  for (const id of ['hostErr', 'guestErr']) $('#' + id).textContent = '';
+  $('#bConnect').disabled = false; $('#bAnswer').disabled = false; lock();
+  setStatus('Déconnecté'); show('start');
+}
+
+// ---------- events ----------
+$('#bHost').onclick = () => hostFlow().catch(e => { $('#hostErr').textContent = e.message; });
+$('#bGuest').onclick = () => { show('guest'); setStatus('Déconnecté'); };
+$('#bConnect').onclick = hostConnect;
+$('#bAnswer').onclick = guestAnswer;
+for (const b of document.querySelectorAll('[data-cancel]')) b.onclick = teardown;
+for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+  const ta = $('#' + b.dataset.copy); if (!ta.value) return;
+  try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+  b.textContent = 'Copié'; setTimeout(() => { b.textContent = 'Copier'; }, 1500);
+};
+$('#bOk').onclick = async () => {
+  if (!aes || verified) return;
+  verified = true; $('#verify').classList.add('hidden');
+  $('#msg').disabled = false; $('#bSend').disabled = false; $('#msg').focus();
+  setStatus('Chiffré et vérifié', 'ok'); sys('Code vérifié : ' + sasText);
+  await seal({ k: 'ok' });
+};
+$('#bBad').onclick = () => { teardown(); setStatus('Coupé : codes différents', 'err'); };
+$('#bEnd').onclick = teardown;
+$('#fSend').addEventListener('submit', async e => {
+  e.preventDefault();
+  const x = $('#msg').value.trim(); if (!x || !verified || !dc || dc.readyState !== 'open') return;
+  const ts = Date.now();
+  const sec = $('#secret').checked;
+  try {
+    if (sec) { await seal({ k: 'sec', x }); sys('Secret envoyé (non conservé ici).'); $('#secret').checked = false; $('#msg').type = 'text'; }
+    else { await seal({ k: 'txt', x, ts }); bubble(x, 'me', ts); }
+    $('#msg').value = '';
+  } catch (err) { sys('Envoi impossible : ' + err.message); }
+});
+$('#secret').onchange = () => { $('#msg').type = $('#secret').checked ? 'password' : 'text'; $('#msg').focus(); };
+window.addEventListener('pagehide', () => { try { dc && dc.close(); pc && pc.close(); } catch {} });
+if (!window.isSecureContext || !crypto.subtle) { $('#bHost').disabled = $('#bGuest').disabled = true; setStatus('HTTPS requis', 'err'); }
+}
+</script>
+</body>
+</html>
