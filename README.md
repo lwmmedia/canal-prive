@@ -10,3 +10,7 @@ Single-file, serverless 1:1 chat with end-to-end encryption, running in the brow
 - Strict CSP: no network request from the page (connect-src 'none').
 
 Verify integrity: `sha256sum index.html`
+
+## License
+
+MIT - Copyright (c) 2026 Laurent Marquet. Free to use, modify and share, provided the copyright notice is kept. See LICENSE.
